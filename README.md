@@ -27,6 +27,7 @@ y revisa estadísticas; el personal responsable actualiza el avance hasta cerrar
 - Vistas de registro, inicio de sesión y cierre de sesión. Menú desplegable con cuentas de demostración.
 - Formularios validados por campo con íconos de error/válido y mensajes de ayuda.
 - Animaciones: transiciones entre pantallas, contenido animado, barras de estadísticas, listas animadas.
+- Temperatura actual de San Bernardo en el inicio (funcionario, administrador y director).
 
 **Cuenta (todos los perfiles)**
 - **Editar perfil**: nombre, cargo y teléfono, con validación por campo. El correo no se puede cambiar porque es el identificador de acceso.
@@ -50,6 +51,7 @@ y revisa estadísticas; el personal responsable actualiza el avance hasta cerrar
 - Tickets asignados: iniciar trabajo, comentar, pedir materiales, adjuntar evidencia y marcar solucionado.
 
 **Director (solo lectura)**
+- Inicio propio con accesos a los reportes y al panel de resumen.
 - Ve todos los reportes, el panel de resumen y los PDF.
 - No crea reportes, no asigna, no comenta ni cambia estados.
 
@@ -58,7 +60,7 @@ y revisa estadísticas; el personal responsable actualiza el avance hasta cerrar
 - Kotlin + Jetpack Compose + **Material 3**
 - **MVVM**: `ui/screens` (vistas) → `AppViewModel` (estado) → repositorios con `StateFlow` (`data/`)
 - Navigation Compose
-- **Retrofit + Gson + OkHttp** para la comunicación con el backend (`ApiClient.kt`)
+- **Retrofit + Gson + OkHttp** para la comunicación con el backend (`ApiClient.kt`) y con la API externa (`WeatherApi.kt`)
 - Persistencia local: `SharedPreferences` + JSON (`LocalStore.kt`)
 - Backend: microservicio **Spring Boot** con base de datos **SQLite** (`backend/`)
 - Validaciones centralizadas en `Validators` (`data/Models.kt`), separadas de la interfaz
@@ -94,14 +96,20 @@ backend/          Microservicio Spring Boot (tickets) con SQLite
 4. Debe aparecer `Started BackendApplication`. Dejar la terminal abierta mientras se usa la app.
 5. Probar en el navegador: `http://localhost:8080/api/tickets`
 
-> Si la ruta anterior da 404, revisar `@RequestMapping` en `TicketController.java`.
-
 URL base que usa la app (`ApiClient.kt`):
 
 | Dónde corre la app | URL |
 |---|---|
 | Emulador de Android Studio | `http://10.0.2.2:8080/` |
 | Teléfono real (mismo WiFi que el PC) | `http://IP-DEL-PC:8080/` (ver con `ipconfig`, Dirección IPv4) |
+
+## API externa
+
+[Open-Meteo](https://open-meteo.com) entrega la temperatura actual de San Bernardo. Es independiente del backend propio y de los datos locales. Si falla, se muestra *Clima no disponible*.
+
+`GET https://api.open-meteo.com/v1/forecast?latitude=-33.59&longitude=-70.70&current=temperature_2m`
+
+Archivos: `data/WeatherApi.kt`, `ui/WeatherViewModel.kt` y `ui/components/WeatherCard.kt`.
 
 ## Recursos nativos
 
