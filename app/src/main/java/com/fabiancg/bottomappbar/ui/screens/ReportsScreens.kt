@@ -104,7 +104,7 @@ fun ReportsScreen(vm: AppViewModel, onOpenTicket: (Int) -> Unit, onEdit: (Int) -
     when (vm.currentUser?.role) {
         null -> AuthRequired("Inicia sesión para ver tus reportes y su estado.", onLogin)
         Role.SOLICITANTE -> MisReportesScreen(vm, onOpenTicket, onEdit)
-        Role.ADMIN -> AdminReportesScreen(vm, onOpenTicket)
+        Role.ADMIN, Role.DIRECTOR -> AdminReportesScreen(vm, onOpenTicket)
         Role.RESPONSABLE -> AssignedTicketsScreen(vm, onOpenTicket)
     }
 }
