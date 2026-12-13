@@ -55,6 +55,7 @@ object LocalStore {
         try {
             val root = JSONObject()
             root.put("users", JSONArray().apply { Users.registered.value.forEach { put(userToJson(it)) } })
+            root.put("overrides", JSONArray().apply { Users.overrides.value.forEach { put(userToJson(it)) } })
             root.put("tickets", JSONArray().apply { TicketRepository.tickets.value.forEach { put(ticketToJson(it)) } })
             root.put("conversaciones", JSONArray().apply { MessageRepository.conversaciones.value.forEach { put(convToJson(it)) } })
             root.put("notificaciones", JSONArray().apply { MessageRepository.notificaciones.value.forEach { put(notifToJson(it)) } })
@@ -69,6 +70,7 @@ object LocalStore {
         try {
             val root = JSONObject(raw)
             Users.restore(root.optJSONArray("users").mapObjects { jsonToUser(it) })
+            Users.restoreOverrides(root.optJSONArray("overrides").mapObjects { jsonToUser(it) })
             TicketRepository.restore(root.optJSONArray("tickets").mapObjects { jsonToTicket(it) })
             MessageRepository.restore(
                 root.optJSONArray("conversaciones").mapObjects { jsonToConv(it) },
@@ -124,13 +126,13 @@ object LocalStore {
     private fun userToJson(u: User) = JSONObject()
         .put("id", u.id).put("nombre", u.nombre).put("cargo", u.cargo).put("email", u.email)
         .put("hash", u.passwordHash).put("role", u.role.name).put("tel", u.telefono)
-
+        .put("reg", u.registrado)
     private fun jsonToUser(o: JSONObject) = User(
         id = o.getInt("id"), nombre = o.getString("nombre"), cargo = o.getString("cargo"),
         email = o.getString("email"), passwordHash = o.getString("hash"),
-        role = Role.valueOf(o.getString("role")), telefono = o.optString("tel", ""), registrado = true
+        role = Role.valueOf(o.getString("role")), telefono = o.optString("tel", ""),
+        registrado = o.optBoolean("reg", true)
     )
-
 
 
     private fun ticketToJson(t: Ticket): JSONObject = JSONObject()
