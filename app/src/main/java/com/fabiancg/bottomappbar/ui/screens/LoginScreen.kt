@@ -2,6 +2,7 @@
 
 package com.fabiancg.bottomappbar.ui.screens
 
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
@@ -37,8 +37,6 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -49,13 +47,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,8 +67,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -83,6 +79,9 @@ import com.fabiancg.bottomappbar.ui.components.ValidatedTextField
 import com.fabiancg.bottomappbar.ui.theme.MpazGold
 import com.fabiancg.bottomappbar.ui.theme.MpazNavy
 import com.fabiancg.bottomappbar.ui.theme.SuccessFg
+
+
+
 
 
 @Composable
@@ -182,6 +181,7 @@ private fun LoginForm(
 ) {
     var intento by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var recuperando by rememberSaveable { mutableStateOf(false) }
     val emailError = Validators.email(email)
     val passError = Validators.passwordLogin(password)
 
@@ -219,12 +219,19 @@ private fun LoginForm(
             Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null)
             Text("  Ingresar")
         }
+        TextButton(
+            onClick = { recuperando = true },
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        ) {
+            Text("¿Olvidaste tu contraseña?")
+        }
         Text(
-            "Pueden ingresar funcionarios y administradores. Usa el menú «Cuentas demo» para probar.",
+            "Pueden ingresar todos los perfiles. Usa el menú «Cuentas demo» para probar.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+    if (recuperando) RecoverPasswordDialog(vm) { recuperando = false }
 }
 
 @Composable
@@ -380,4 +387,66 @@ fun LogoutScreen(vm: AppViewModel, onCancel: () -> Unit, onGoHome: () -> Unit, o
             }
         }
     }
+}
+
+@Composable
+fun RecoverPasswordDialog(vm: AppViewModel, onDismiss: () -> Unit) {
+    var paso by rememberSaveable { mutableIntStateOf(1) }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirm by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var listo by rememberSaveable { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Recuperar contraseña") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    listo -> Text("Contraseña actualizada. Ya puedes iniciar sesión.")
+                    paso == 1 -> {
+                        Text("Ingresa el correo de tu cuenta.", style = MaterialTheme.typography.bodySmall)
+                        ValidatedTextField(
+                            value = email, onValueChange = { email = it.take(80); error = null },
+                            label = "Correo *", error = error, showError = error != null,
+                            leadingIcon = Icons.Filled.Email,
+                            keyboardType = KeyboardType.Email
+                        )
+                    }
+                    else -> {
+                        Text("Define tu nueva contraseña (letras y números).", style = MaterialTheme.typography.bodySmall)
+                        ValidatedTextField(
+                            value = password, onValueChange = { password = it.take(30); error = null },
+                            label = "Nueva contraseña *", error = null, showError = false,
+                            leadingIcon = Icons.Filled.Lock,
+                            keyboardType = KeyboardType.Password, isPassword = true
+                        )
+                        ValidatedTextField(
+                            value = confirm, onValueChange = { confirm = it.take(30); error = null },
+                            label = "Repite la contraseña *", error = error, showError = error != null,
+                            leadingIcon = Icons.Filled.Lock,
+                            keyboardType = KeyboardType.Password, isPassword = true
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                when {
+                    listo -> onDismiss()
+                    paso == 1 -> {
+                        val r = vm.checkRecoveryEmail(email)
+                        if (r == null) paso = 2 else error = r
+                    }
+                    else -> {
+                        val r = vm.recoverPassword(email, password, confirm)
+                        if (r == null) listo = true else error = r
+                    }
+                }
+            }) { Text(if (listo) "Cerrar" else if (paso == 1) "Continuar" else "Guardar") }
+        },
+        dismissButton = { if (!listo) TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
 }
